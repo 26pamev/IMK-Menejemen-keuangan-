@@ -1,0 +1,31 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if data is a valid transaction
+    function isValidTransaction(data) {
+      return data.title is string && data.title.size() <= 100
+          && data.amount is number && data.amount >= 0
+          && data.type in ['income', 'expense']
+          && data.category is string
+          && data.date is string;
+    }
+
+    match /transactions/{transaction} {
+      // For a truly secure app, use Firebase Auth and check request.auth != null
+      // Without Auth, we can at least validate the data structure
+      allow read: if true;
+      allow create: if isValidTransaction(request.resource.data);
+      allow update, delete: if true; // Ideally restricted further
+    }
+
+    match /settings/{setting} {
+      allow read: if true;
+      allow write: if request.resource.data.value is number;
+    }
+    
+    // Deny all other access
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
